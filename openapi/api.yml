@@ -18,6 +18,8 @@ tags:
     description: Public host settings
   - name: host-availability
     description: Host-managed recurring availability windows
+  - name: host-blackouts
+    description: Host-managed blackout periods
 paths:
   /api/booking-types:
     get:
@@ -152,6 +154,136 @@ paths:
                 $ref: '#/components/schemas/HostSettingsResponse'
       tags:
         - host-settings
+  /api/host/blackouts:
+    get:
+      operationId: listBlackouts
+      summary: List blackout periods
+      parameters: []
+      responses:
+        '200':
+          description: Every blackout, ordered by UTC start ascending then id ascending
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlackoutResponse'
+        '500':
+          description: Host timezone configuration is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      tags:
+        - host-blackouts
+    post:
+      operationId: createBlackout
+      summary: Create a blackout period
+      parameters: []
+      responses:
+        '201':
+          description: The created blackout, bounded in the current host timezone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlackoutResponse'
+        '400':
+          description: Missing, blank, malformed, out-of-range, or non-local blackout bounds
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Blackout overlaps an active booking; nothing was saved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '500':
+          description: Host timezone configuration is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      tags:
+        - host-blackouts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlackoutRequest'
+  /api/host/blackouts/{id}:
+    put:
+      operationId: updateBlackout
+      summary: Update a blackout period
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The updated blackout, bounded in the current host timezone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlackoutResponse'
+        '400':
+          description: Missing, blank, malformed, out-of-range, or non-local blackout bounds
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: No blackout with this id
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Blackout overlaps an active booking; nothing was saved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '500':
+          description: Host timezone configuration is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      tags:
+        - host-blackouts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlackoutRequest'
+    delete:
+      operationId: deleteBlackout
+      summary: Delete a blackout period
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Blackout deleted
+        '404':
+          description: No blackout with this id
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      tags:
+        - host-blackouts
   /api/host/booking-types:
     get:
       operationId: listAllBookingTypes
@@ -443,6 +575,32 @@ paths:
         - slots
 components:
   schemas:
+    BlackoutRequest:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+      description: Body of POST/PUT /api/host/blackouts. Host-local wall-clock bounds in YYYY-MM-DDTHH:mm form, without offset or Z, interpreted in host_settings.timezone. Fields are required; missing, null, or non-string values are rejected with 400.
+    BlackoutResponse:
+      type: object
+      required:
+        - id
+        - start
+        - end
+      properties:
+        id:
+          type: integer
+          format: int64
+        start:
+          type: string
+        end:
+          type: string
+      description: A host-managed blackout interval [start, end), bounded in host-local time, rendered in the host's currently configured timezone.
     BookingResponse:
       type: object
       required:
