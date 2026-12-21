@@ -9,6 +9,9 @@ import type {
   CancelBookingData,
   CancelBookingErrors,
   CancelBookingResponses,
+  CreateBlackoutData,
+  CreateBlackoutErrors,
+  CreateBlackoutResponses,
   CreateBookingData,
   CreateBookingErrors,
   CreateBookingResponses,
@@ -18,6 +21,9 @@ import type {
   CreateRecurringWindowData,
   CreateRecurringWindowErrors,
   CreateRecurringWindowResponses,
+  DeleteBlackoutData,
+  DeleteBlackoutErrors,
+  DeleteBlackoutResponses,
   DeleteBookingTypeData,
   DeleteBookingTypeErrors,
   DeleteBookingTypeResponses,
@@ -36,12 +42,18 @@ import type {
   ListActiveBookingTypesResponses,
   ListAllBookingTypesData,
   ListAllBookingTypesResponses,
+  ListBlackoutsData,
+  ListBlackoutsErrors,
+  ListBlackoutsResponses,
   ListBookingsData,
   ListBookingsResponses,
   ListRecurringWindowsData,
   ListRecurringWindowsResponses,
   PingData,
   PingResponses,
+  UpdateBlackoutData,
+  UpdateBlackoutErrors,
+  UpdateBlackoutResponses,
   UpdateBookingTypeData,
   UpdateBookingTypeErrors,
   UpdateBookingTypeResponses,
@@ -136,6 +148,58 @@ export const getHostSettings = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<GetHostSettingsResponses, unknown, ThrowOnError>({
     url: '/api/host-settings',
     ...options,
+  });
+
+/**
+ * List blackout periods
+ */
+export const listBlackouts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBlackoutsData, ThrowOnError>,
+): RequestResult<ListBlackoutsResponses, ListBlackoutsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<ListBlackoutsResponses, ListBlackoutsErrors, ThrowOnError>({
+    url: '/api/host/blackouts',
+    ...options,
+  });
+
+/**
+ * Create a blackout period
+ */
+export const createBlackout = <ThrowOnError extends boolean = false>(
+  options: Options<CreateBlackoutData, ThrowOnError>,
+): RequestResult<CreateBlackoutResponses, CreateBlackoutErrors, ThrowOnError> =>
+  (options.client ?? client).post<CreateBlackoutResponses, CreateBlackoutErrors, ThrowOnError>({
+    url: '/api/host/blackouts',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete a blackout period
+ */
+export const deleteBlackout = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteBlackoutData, ThrowOnError>,
+): RequestResult<DeleteBlackoutResponses, DeleteBlackoutErrors, ThrowOnError> =>
+  (options.client ?? client).delete<DeleteBlackoutResponses, DeleteBlackoutErrors, ThrowOnError>({
+    url: '/api/host/blackouts/{id}',
+    ...options,
+  });
+
+/**
+ * Update a blackout period
+ */
+export const updateBlackout = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateBlackoutData, ThrowOnError>,
+): RequestResult<UpdateBlackoutResponses, UpdateBlackoutErrors, ThrowOnError> =>
+  (options.client ?? client).put<UpdateBlackoutResponses, UpdateBlackoutErrors, ThrowOnError>({
+    url: '/api/host/blackouts/{id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**

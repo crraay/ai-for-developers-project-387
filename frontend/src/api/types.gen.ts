@@ -5,6 +5,23 @@ export type ClientOptions = {
 };
 
 /**
+ * Body of POST/PUT /api/host/blackouts. Host-local wall-clock bounds in YYYY-MM-DDTHH:mm form, without offset or Z, interpreted in host_settings.timezone. Fields are required; missing, null, or non-string values are rejected with 400.
+ */
+export type BlackoutRequest = {
+  start: string;
+  end: string;
+};
+
+/**
+ * A host-managed blackout interval [start, end), bounded in host-local time, rendered in the host's currently configured timezone.
+ */
+export type BlackoutResponse = {
+  id: number;
+  start: string;
+  end: string;
+};
+
+/**
  * Payload returned to guests (UC-3, UC-4) — exposes the secret cancellation token.
  */
 export type BookingResponse = {
@@ -250,6 +267,130 @@ export type GetHostSettingsResponses = {
 };
 
 export type GetHostSettingsResponse = GetHostSettingsResponses[keyof GetHostSettingsResponses];
+
+export type ListBlackoutsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/host/blackouts';
+};
+
+export type ListBlackoutsErrors = {
+  /**
+   * Host timezone configuration is missing or invalid
+   */
+  500: ProblemDetail;
+};
+
+export type ListBlackoutsError = ListBlackoutsErrors[keyof ListBlackoutsErrors];
+
+export type ListBlackoutsResponses = {
+  /**
+   * Every blackout, ordered by UTC start ascending then id ascending
+   */
+  200: Array<BlackoutResponse>;
+};
+
+export type ListBlackoutsResponse = ListBlackoutsResponses[keyof ListBlackoutsResponses];
+
+export type CreateBlackoutData = {
+  body: BlackoutRequest;
+  path?: never;
+  query?: never;
+  url: '/api/host/blackouts';
+};
+
+export type CreateBlackoutErrors = {
+  /**
+   * Missing, blank, malformed, out-of-range, or non-local blackout bounds
+   */
+  400: ProblemDetail;
+  /**
+   * Blackout overlaps an active booking; nothing was saved
+   */
+  409: ProblemDetail;
+  /**
+   * Host timezone configuration is missing or invalid
+   */
+  500: ProblemDetail;
+};
+
+export type CreateBlackoutError = CreateBlackoutErrors[keyof CreateBlackoutErrors];
+
+export type CreateBlackoutResponses = {
+  /**
+   * The created blackout, bounded in the current host timezone
+   */
+  201: BlackoutResponse;
+};
+
+export type CreateBlackoutResponse = CreateBlackoutResponses[keyof CreateBlackoutResponses];
+
+export type DeleteBlackoutData = {
+  body?: never;
+  path: {
+    id: number;
+  };
+  query?: never;
+  url: '/api/host/blackouts/{id}';
+};
+
+export type DeleteBlackoutErrors = {
+  /**
+   * No blackout with this id
+   */
+  404: ProblemDetail;
+};
+
+export type DeleteBlackoutError = DeleteBlackoutErrors[keyof DeleteBlackoutErrors];
+
+export type DeleteBlackoutResponses = {
+  /**
+   * Blackout deleted
+   */
+  204: void;
+};
+
+export type DeleteBlackoutResponse = DeleteBlackoutResponses[keyof DeleteBlackoutResponses];
+
+export type UpdateBlackoutData = {
+  body: BlackoutRequest;
+  path: {
+    id: number;
+  };
+  query?: never;
+  url: '/api/host/blackouts/{id}';
+};
+
+export type UpdateBlackoutErrors = {
+  /**
+   * Missing, blank, malformed, out-of-range, or non-local blackout bounds
+   */
+  400: ProblemDetail;
+  /**
+   * No blackout with this id
+   */
+  404: ProblemDetail;
+  /**
+   * Blackout overlaps an active booking; nothing was saved
+   */
+  409: ProblemDetail;
+  /**
+   * Host timezone configuration is missing or invalid
+   */
+  500: ProblemDetail;
+};
+
+export type UpdateBlackoutError = UpdateBlackoutErrors[keyof UpdateBlackoutErrors];
+
+export type UpdateBlackoutResponses = {
+  /**
+   * The updated blackout, bounded in the current host timezone
+   */
+  200: BlackoutResponse;
+};
+
+export type UpdateBlackoutResponse = UpdateBlackoutResponses[keyof UpdateBlackoutResponses];
 
 export type ListAllBookingTypesData = {
   body?: never;
