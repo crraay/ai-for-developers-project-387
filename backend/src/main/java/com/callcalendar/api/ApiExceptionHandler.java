@@ -1,8 +1,11 @@
 package com.callcalendar.api;
 
 import com.callcalendar.domain.SlotUnavailableException;
+import com.callcalendar.service.BlackoutConflictException;
+import com.callcalendar.service.BlackoutNotFoundException;
 import com.callcalendar.service.BookingNotFoundException;
 import com.callcalendar.service.BookingTypeNotFoundException;
+import com.callcalendar.service.HostTimezoneException;
 import com.callcalendar.service.InvalidRequestException;
 import com.callcalendar.service.RecurringWindowNotFoundException;
 import io.micronaut.http.HttpResponse;
@@ -10,6 +13,7 @@ import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Error;
+import io.micronaut.http.exceptions.HttpStatusException;
 import jakarta.inject.Singleton;
 
 /**
@@ -46,6 +50,31 @@ public class ApiExceptionHandler {
   @Error(exception = InvalidRequestException.class, global = true)
   public HttpResponse<ProblemDetail> invalidRequest(InvalidRequestException e) {
     return problem(HttpStatus.BAD_REQUEST, "Invalid request", detail(e));
+  }
+
+  @Error(exception = BlackoutNotFoundException.class, global = true)
+  public HttpResponse<ProblemDetail> blackoutNotFound(BlackoutNotFoundException e) {
+    return problem(HttpStatus.NOT_FOUND, "Blackout not found", detail(e));
+  }
+
+  @Error(exception = BlackoutConflictException.class, global = true)
+  public HttpResponse<ProblemDetail> blackoutConflict(BlackoutConflictException e) {
+    return problem(HttpStatus.CONFLICT, "Blackout conflicts with active booking", detail(e));
+  }
+
+  @Error(exception = HostTimezoneException.class, global = true)
+  public HttpResponse<ProblemDetail> hostTimezone(HostTimezoneException e) {
+    return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Host timezone misconfigured", detail(e));
+  }
+
+  @Error(exception = HttpStatusException.class, global = true)
+  public HttpResponse<ProblemDetail> httpStatus(HttpStatusException e) {
+    HttpStatus status = e.getStatus();
+    String detail =
+        status.getCode() == HttpStatus.BAD_REQUEST.getCode()
+            ? "request body is missing or unreadable"
+            : detail(e);
+    return problem(status, status.getReason(), detail);
   }
 
   private static String detail(RuntimeException e) {

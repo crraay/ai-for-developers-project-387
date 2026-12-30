@@ -6,9 +6,11 @@ import { client } from '../client.gen';
 import {
   cancelBooking,
   cancelBookingById,
+  createBlackout,
   createBooking,
   createBookingType,
   createRecurringWindow,
+  deleteBlackout,
   deleteBookingType,
   deleteRecurringWindow,
   getBooking,
@@ -16,10 +18,12 @@ import {
   getSlots,
   listActiveBookingTypes,
   listAllBookingTypes,
+  listBlackouts,
   listBookings,
   listRecurringWindows,
   type Options,
   ping,
+  updateBlackout,
   updateBookingType,
   updateRecurringWindow,
 } from '../sdk.gen';
@@ -30,6 +34,9 @@ import type {
   CancelBookingData,
   CancelBookingError,
   CancelBookingResponse,
+  CreateBlackoutData,
+  CreateBlackoutError,
+  CreateBlackoutResponse,
   CreateBookingData,
   CreateBookingError,
   CreateBookingResponse,
@@ -39,6 +46,9 @@ import type {
   CreateRecurringWindowData,
   CreateRecurringWindowError,
   CreateRecurringWindowResponse,
+  DeleteBlackoutData,
+  DeleteBlackoutError,
+  DeleteBlackoutResponse,
   DeleteBookingTypeData,
   DeleteBookingTypeError,
   DeleteBookingTypeResponse,
@@ -57,12 +67,18 @@ import type {
   ListActiveBookingTypesResponse,
   ListAllBookingTypesData,
   ListAllBookingTypesResponse,
+  ListBlackoutsData,
+  ListBlackoutsError,
+  ListBlackoutsResponse,
   ListBookingsData,
   ListBookingsResponse,
   ListRecurringWindowsData,
   ListRecurringWindowsResponse,
   PingData,
   PingResponse,
+  UpdateBlackoutData,
+  UpdateBlackoutError,
+  UpdateBlackoutResponse,
   UpdateBookingTypeData,
   UpdateBookingTypeError,
   UpdateBookingTypeResponse,
@@ -255,6 +271,100 @@ export const getHostSettingsOptions = (options?: Options<GetHostSettingsData>) =
     },
     queryKey: getHostSettingsQueryKey(options),
   });
+
+export const listBlackoutsQueryKey = (options?: Options<ListBlackoutsData>) =>
+  createQueryKey('listBlackouts', options);
+
+/**
+ * List blackout periods
+ */
+export const listBlackoutsOptions = (options?: Options<ListBlackoutsData>) =>
+  queryOptions<
+    ListBlackoutsResponse,
+    ListBlackoutsError,
+    ListBlackoutsResponse,
+    ReturnType<typeof listBlackoutsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBlackouts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBlackoutsQueryKey(options),
+  });
+
+/**
+ * Create a blackout period
+ */
+export const createBlackoutMutation = (
+  options?: Partial<Options<CreateBlackoutData>>,
+): UseMutationOptions<CreateBlackoutResponse, CreateBlackoutError, Options<CreateBlackoutData>> => {
+  const mutationOptions: UseMutationOptions<
+    CreateBlackoutResponse,
+    CreateBlackoutError,
+    Options<CreateBlackoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createBlackout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a blackout period
+ */
+export const deleteBlackoutMutation = (
+  options?: Partial<Options<DeleteBlackoutData>>,
+): UseMutationOptions<DeleteBlackoutResponse, DeleteBlackoutError, Options<DeleteBlackoutData>> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteBlackoutResponse,
+    DeleteBlackoutError,
+    Options<DeleteBlackoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteBlackout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a blackout period
+ */
+export const updateBlackoutMutation = (
+  options?: Partial<Options<UpdateBlackoutData>>,
+): UseMutationOptions<UpdateBlackoutResponse, UpdateBlackoutError, Options<UpdateBlackoutData>> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateBlackoutResponse,
+    UpdateBlackoutError,
+    Options<UpdateBlackoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateBlackout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const listAllBookingTypesQueryKey = (options?: Options<ListAllBookingTypesData>) =>
   createQueryKey('listAllBookingTypes', options);

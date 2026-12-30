@@ -17,6 +17,7 @@ using TypeSpec.OpenAPI;
   #{ name: "host-bookings", description: "Host-only booking operations" },
   #{ name: "host-settings", description: "Public host settings" },
   #{ name: "host-availability", description: "Host-managed recurring availability windows" },
+  #{ name: "host-blackouts", description: "Host-managed blackout periods" },
 ])
 namespace CallCalendar;
 
@@ -112,6 +113,19 @@ model RecurringWindowRequest {
   endTime: string;
 }
 
+@doc("Body of POST/PUT /api/host/blackouts. Host-local wall-clock bounds in YYYY-MM-DDTHH:mm form, without offset or Z, interpreted in host_settings.timezone. Fields are required; missing, null, or non-string values are rejected with 400.")
+model BlackoutRequest {
+  start: string;
+  end: string;
+}
+
+@doc("A host-managed blackout interval [start, end), bounded in host-local time, rendered in the host's currently configured timezone.")
+model BlackoutResponse {
+  id: int64;
+  start: string;
+  end: string;
+}
+
 // ---------------------------------------------------------------------------
 // Common response types
 // ---------------------------------------------------------------------------
@@ -187,6 +201,34 @@ model RecurringWindowBadRequest {
 @doc("No recurring window with this id")
 model RecurringWindowNotFound {
   @statusCode statusCode: 404;
+  @header contentType: "application/problem+json";
+  @body body: ProblemDetail;
+}
+
+@doc("Missing, blank, malformed, out-of-range, or non-local blackout bounds")
+model BlackoutBadRequest {
+  @statusCode statusCode: 400;
+  @header contentType: "application/problem+json";
+  @body body: ProblemDetail;
+}
+
+@doc("No blackout with this id")
+model BlackoutNotFound {
+  @statusCode statusCode: 404;
+  @header contentType: "application/problem+json";
+  @body body: ProblemDetail;
+}
+
+@doc("Blackout overlaps an active booking; nothing was saved")
+model BlackoutConflict {
+  @statusCode statusCode: 409;
+  @header contentType: "application/problem+json";
+  @body body: ProblemDetail;
+}
+
+@doc("Host timezone configuration is missing or invalid")
+model BlackoutServerError {
+  @statusCode statusCode: 500;
   @header contentType: "application/problem+json";
   @body body: ProblemDetail;
 }
@@ -288,6 +330,29 @@ model UpdateRecurringWindowResponse {
 
 @doc("Window deleted")
 model DeleteRecurringWindowResponse {
+  @statusCode statusCode: 204;
+}
+
+@doc("Every blackout, ordered by UTC start ascending then id ascending")
+model ListBlackoutsResponse {
+  @statusCode statusCode: 200;
+  @body body: BlackoutResponse[];
+}
+
+@doc("The created blackout, bounded in the current host timezone")
+model CreateBlackoutResponse {
+  @statusCode statusCode: 201;
+  @body body: BlackoutResponse;
+}
+
+@doc("The updated blackout, bounded in the current host timezone")
+model UpdateBlackoutResponse {
+  @statusCode statusCode: 200;
+  @body body: BlackoutResponse;
+}
+
+@doc("Blackout deleted")
+model DeleteBlackoutResponse {
   @statusCode statusCode: 204;
 }
 
@@ -424,6 +489,42 @@ interface RecurringWindows {
   deleteRecurringWindow(
     @path id: int64,
   ): DeleteRecurringWindowResponse | RecurringWindowNotFound;
+}
+
+@tag("host-blackouts")
+@route("/api/host/blackouts")
+interface Blackouts {
+  @summary("List blackout periods")
+  @operationId("listBlackouts")
+  @get
+  listBlackouts(): ListBlackoutsResponse | BlackoutServerError;
+
+  @summary("Create a blackout period")
+  @operationId("createBlackout")
+  @post
+  createBlackout(
+    @body body: BlackoutRequest,
+  ): CreateBlackoutResponse | BlackoutBadRequest | BlackoutConflict | BlackoutServerError;
+
+  @summary("Update a blackout period")
+  @operationId("updateBlackout")
+  @put
+  @route("/{id}")
+  updateBlackout(
+    @path id: int64,
+    @body body: BlackoutRequest,
+  ):
+    | UpdateBlackoutResponse
+    | BlackoutBadRequest
+    | BlackoutNotFound
+    | BlackoutConflict
+    | BlackoutServerError;
+
+  @summary("Delete a blackout period")
+  @operationId("deleteBlackout")
+  @delete
+  @route("/{id}")
+  deleteBlackout(@path id: int64): DeleteBlackoutResponse | BlackoutNotFound;
 }
 
 @tag("host-bookings")

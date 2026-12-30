@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
+  <!-- Host-managed blackout intervals stored as UTC instants. No seed rows;
+       existing bookings, recurring windows and host settings are untouched. -->
+
+  <changeSet id="13-blackout-table" author="callcalendar">
+    <createTable tableName="blackout">
+      <column name="id" type="BIGSERIAL">
+        <constraints primaryKey="true" primaryKeyName="blackout_pkey"/>
+      </column>
+      <column name="start_at" type="TIMESTAMP WITH TIME ZONE">
+        <constraints nullable="false"/>
+      </column>
+      <column name="end_at" type="TIMESTAMP WITH TIME ZONE">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <sql>ALTER TABLE blackout ADD CONSTRAINT blackout_end_after_start CHECK (end_at &gt; start_at);</sql>
+    <createIndex tableName="blackout" indexName="blackout_start_at_id_idx">
+      <column name="start_at"/>
+      <column name="id"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>
