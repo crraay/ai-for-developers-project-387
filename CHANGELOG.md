@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/crraay/ai-for-developers-project-387/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* **host:** add blackout persistence and CRUD API ([fa85134](https://github.com/crraay/ai-for-developers-project-387/commit/fa8513432c4bf7fb91ca21ca39257f7a3700e01f))
+* **host:** add blackout persistence and CRUD API ([35ff12d](https://github.com/crraay/ai-for-developers-project-387/commit/35ff12d24ff460a87bfed01116e3469fc8b5c961)), closes [#10](https://github.com/crraay/ai-for-developers-project-387/issues/10) [#11](https://github.com/crraay/ai-for-developers-project-387/issues/11)
+
 ## [0.5.0](https://github.com/crraay/ai-for-developers-project-387/compare/v0.4.1...v0.5.0) (2026-11-17)
 
 
