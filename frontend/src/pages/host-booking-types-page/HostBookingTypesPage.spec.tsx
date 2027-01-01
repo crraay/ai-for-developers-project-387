@@ -1,13 +1,30 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../test/render';
 import { server } from '../../test/server';
 import HostBookingTypesPage from './HostBookingTypesPage';
 
 const API = 'http://localhost:8080';
+
+interface ServeOptions {
+  deleteOutcome?: 'remove' | 'hide';
+  deleteError?: { status: number; detail: string };
+}
+
+function stubDialog(container: HTMLElement) {
+  const dialog = container.querySelector('dialog');
+  if (dialog === null) {
+    throw new Error('Expected a <dialog> element');
+  }
+  const showModal = vi.fn();
+  const close = vi.fn();
+  dialog.showModal = showModal;
+  dialog.close = close;
+  return { dialog, showModal, close };
+}
 
 interface Type {
   id: number;
@@ -40,9 +57,10 @@ interface RecordedRequest {
  * A stateful stand-in for the host booking-types API: writes change the list the
  * next GET returns, so the page's post-save refetch is exercised for real.
  */
-function serve(initial: Type[] | { status: number; detail: string }) {
+function serve(initial: Type[] | { status: number; detail: string }, options: ServeOptions = {}) {
   let list = Array.isArray(initial) ? [...initial] : [];
   const requests: RecordedRequest[] = [];
+  const { deleteOutcome = 'remove', deleteError } = options;
 
   server.use(
     http.get(`${API}/api/host/booking-types`, () => {
@@ -75,7 +93,23 @@ function serve(initial: Type[] | { status: number; detail: string }) {
     }),
     http.delete(`${API}/api/host/booking-types/:id`, ({ request, params }) => {
       requests.push({ method: 'DELETE', url: request.url, body: null });
-      list = list.filter((type) => type.id !== Number(params.id));
+      if (deleteError !== undefined) {
+        return HttpResponse.json(
+          {
+            type: 'about:blank',
+            title: 'Server error',
+            status: deleteError.status,
+            detail: deleteError.detail,
+          },
+          { status: deleteError.status },
+        );
+      }
+      const id = Number(params.id);
+      if (deleteOutcome === 'hide') {
+        list = list.map((type) => (type.id === id ? { ...type, active: false } : type));
+      } else {
+        list = list.filter((type) => type.id !== id);
+      }
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -163,27 +197,68 @@ describe('HostBookingTypesPage', () => {
     expect(screen.getByText('Quick sync')).toBeInTheDocument();
   });
 
-  it('removes the booking type after the confirmation dialog', async () => {
+  it('removes the booking type and closes the dialog after a successful DELETE', async () => {
     const user = userEvent.setup();
     const { requests } = serve([asType({ id: 1 })]);
-    renderWithProviders(<HostBookingTypesPage />);
+    const { container } = renderWithProviders(<HostBookingTypesPage />);
+    const { dialog, showModal, close } = stubDialog(container);
     await screen.findByText('Quick chat');
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.getByText('Delete this booking type?')).toBeInTheDocument();
     expect(screen.getByText(/hidden instead of removed/)).toBeInTheDocument();
+    expect(showModal).toHaveBeenCalledTimes(1);
 
-    const dialog = screen.getByText('Delete this booking type?').closest('dialog');
-    expect(dialog).not.toBeNull();
     // jsdom does not open the dialog, so its content stays outside the
     // accessibility tree and user-event's pointer checks refuse the click.
-    fireEvent.click(
-      within(dialog as HTMLElement).getByRole('button', { name: 'Delete', hidden: true }),
-    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }));
 
     await waitFor(() => expect(requests).toHaveLength(1));
     expect(requests[0]).toMatchObject({ method: 'DELETE' });
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
     expect(await screen.findByText(/No booking types yet/)).toBeInTheDocument();
+  });
+
+  it('closes the dialog after a successful DELETE that hides an in-use booking type', async () => {
+    const user = userEvent.setup();
+    const { requests } = serve([asType({ id: 1, title: 'Quick chat' })], {
+      deleteOutcome: 'hide',
+    });
+    const { container } = renderWithProviders(<HostBookingTypesPage />);
+    const { dialog, close } = stubDialog(container);
+    await screen.findByText('Quick chat');
+    expect(screen.getByText('Visible')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }));
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]).toMatchObject({ method: 'DELETE' });
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('Hidden')).toBeInTheDocument();
+    expect(screen.getByText('Quick chat')).toBeInTheDocument();
+  });
+
+  it('keeps the dialog open and shows the error when DELETE fails', async () => {
+    const user = userEvent.setup();
+    const { requests } = serve([asType({ id: 1, title: 'Quick chat' })], {
+      deleteError: { status: 500, detail: 'Deleting the booking type failed.' },
+    });
+    const { container } = renderWithProviders(<HostBookingTypesPage />);
+    const { dialog, close } = stubDialog(container);
+    await screen.findByText('Quick chat');
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }));
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(
+      await within(dialog).findByText('Deleting the booking type failed.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Delete this booking type?')).toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole('button', { name: 'Delete', hidden: true })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: 'Keep it', hidden: true })).toBeEnabled();
   });
 
   it('surfaces the server message when loading fails', async () => {
