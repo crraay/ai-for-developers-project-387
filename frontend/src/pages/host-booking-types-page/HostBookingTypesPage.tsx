@@ -103,8 +103,7 @@ function HostBookingTypesPage() {
   const remove = useMutation({
     ...deleteBookingTypeMutation(),
     onSuccess: () => {
-      setConfirmingDeleteId(null);
-      setDeleteError(null);
+      closeDelete();
       void queryClient.invalidateQueries({ queryKey: listAllBookingTypesQueryKey() });
     },
     onError: (error) => setDeleteError(errorMessage(error, 'Deleting the booking type failed.')),
