@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../test/render';
 import { server } from '../../test/server';
@@ -163,19 +163,27 @@ describe('HostBookingTypesPage', () => {
     expect(screen.getByText('Quick sync')).toBeInTheDocument();
   });
 
-  it('removes the booking type after the confirmation dialog', async () => {
+  it('removes the booking type and closes the confirmation dialog', async () => {
     const user = userEvent.setup();
     const { requests } = serve([asType({ id: 1 })]);
-    renderWithProviders(<HostBookingTypesPage />);
+    const { container } = renderWithProviders(<HostBookingTypesPage />);
     await screen.findByText('Quick chat');
 
+    const dialog = container.querySelector('dialog');
+    expect(dialog).not.toBeNull();
+    const dialogElement = dialog as HTMLDialogElement;
+    // jsdom does not implement native dialog methods, so stub them explicitly.
+    const showModal = vi.fn();
+    const close = vi.fn();
+    dialogElement.showModal = showModal;
+    dialogElement.close = close;
+
     await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(showModal).toHaveBeenCalled();
     expect(screen.getByText('Delete this booking type?')).toBeInTheDocument();
     expect(screen.getByText(/hidden instead of removed/)).toBeInTheDocument();
 
-    const dialog = screen.getByText('Delete this booking type?').closest('dialog');
-    expect(dialog).not.toBeNull();
-    // jsdom does not open the dialog, so its content stays outside the
+    // The stub does not open the dialog, so its content stays outside the
     // accessibility tree and user-event's pointer checks refuse the click.
     fireEvent.click(
       within(dialog as HTMLElement).getByRole('button', { name: 'Delete', hidden: true }),
@@ -183,6 +191,8 @@ describe('HostBookingTypesPage', () => {
 
     await waitFor(() => expect(requests).toHaveLength(1));
     expect(requests[0]).toMatchObject({ method: 'DELETE' });
+    await waitFor(() => expect(close).toHaveBeenCalled());
+    expect(screen.queryByText('Delete this booking type?')).toBeNull();
     expect(await screen.findByText(/No booking types yet/)).toBeInTheDocument();
   });
 
